@@ -1,0 +1,579 @@
+# Carga de librerías -------------------------------------------------------
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(gmodels)
+library(psych)
+library(lavaan)
+library(semTools)
+library(semPlot)
+library(compareGroups)
+library(summarytools)
+library(ggplot2)
+library(nortest)
+
+# Cargar data 
+datos <- read_excel("data3.xlsx")
+
+dim(datos)
+str(datos)
+colSums(is.na(datos))
+
+# Renombrar columnas
+datos <- datos %>%
+  rename(
+    sexo = Sexo,
+    carrera = `Carrera Profesional`,
+    ciclo = `Ciclo de estudios`,
+    procedencia = `Lugar de Procedencia`,
+    tipo_internet = `Tipo de acceso a internet`,
+    tiempo_uso = `Tiempo promedio de uso diario de dispositivos digitales`,
+    plataforma = `Plataforma digital que usas con mayor frecuencia`
+  )
+
+colnames(datos)
+
+####################
+#EPGE (CAMBIO DE CODIFICACION INVERSA)
+datos$epge4 <- as.factor(datos$epge4)
+str(datos$epge4)
+table(datos$epge4)
+datos$epge4 <- factor(datos$epge4,
+                       levels=c("1","2","3","4","5"),
+                       labels=c("5","4","3","2","1"))
+datos$epge4 <- as.numeric(as.character(datos$epge4))
+
+datos$epge5 <- as.factor(datos$epge5)
+str(datos$epge5)
+table(datos$epge5)
+datos$epge5 <- factor(datos$epge5,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge5 <- as.numeric(as.character(datos$epge5))
+
+datos$epge6 <- as.factor(datos$epge6)
+str(datos$epge6)
+table(datos$epge6)
+datos$epge6 <- factor(datos$epge6,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge6 <- as.numeric(as.character(datos$epge6))
+
+datos$epge7 <- as.factor(datos$epge7)
+str(datos$epge7)
+table(datos$epge7)
+datos$epge7 <- factor(datos$epge7,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge7 <- as.numeric(as.character(datos$epge7))
+
+
+datos$epge9 <- as.factor(datos$epge9)
+str(datos$epge9)
+table(datos$epge9)
+datos$epge9 <- factor(datos$epge9,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge9 <- as.numeric(as.character(datos$epge9))
+
+datos$epge10 <- as.factor(datos$epge10)
+str(datos$epge10)
+table(datos$epge10)
+datos$epge10 <- factor(datos$epge10,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge10 <- as.numeric(as.character(datos$epge10))
+
+datos$epge12 <- as.factor(datos$epge12)
+str(datos$epge12)
+table(datos$epge12)
+datos$epge12 <- factor(datos$epge12,
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
+datos$epge12 <- as.numeric(as.character(datos$epge12))
+#############
+
+# Edad:
+table(datos$Edad)
+datos$Edad_num <- as.numeric(datos$Edad)
+
+summary(datos$Edad_num)
+datos$edad_grupo <- 1  # Por defecto 18-20
+datos$edad_grupo[datos$Edad_num >= 21 & datos$Edad_num <= 24] <- 2
+datos$edad_grupo[datos$Edad_num >= 25 & datos$Edad_num <= 29] <- 3
+datos$edad_grupo[datos$Edad_num >= 30] <- 4
+
+table(datos$edad_grupo)
+prop.table(table(datos$edad_grupo))
+
+
+## TABLAS DEscriptivas---------------------------------------------------------------------
+
+ding <- data.frame("sexo"=datos$sexo, "edad"=datos$edad_grupo, "carrera profesional"=datos$carrera, "ciclo de estudios"=datos$ciclo, 
+                   "procedencia"=datos$procedencia, "acceso a internet"=datos$tipo_internet, "tiempo"=datos$tiempo_uso,
+                   "plataforma"=datos$plataforma)
+ding
+
+table(ding$sexo)
+ding[ding$sexo == 1,]$sexo <- "femenino"
+ding[ding$sexo == 2,]$sexo <- "masculino"
+str(ding)
+
+table(ding$edad)
+ding[ding$edad == 1,]$edad <- "18-20"
+ding[ding$edad == 2,]$edad <- "21-24"
+ding[ding$edad == 3,]$edad <- "25-29"
+ding[ding$edad == 4,]$edad <- "30+"
+
+table(ding$carrera.profesional)
+ding[ding$carrera.profesional == 1,]$carrera.profesional <- "Administración"
+ding[ding$carrera.profesional == 2,]$carrera.profesional <- "Antropología"
+ding[ding$carrera.profesional == 3,]$carrera.profesional <- "Arquitectura"
+ding[ding$carrera.profesional == 4,]$carrera.profesional <- "Biología"
+ding[ding$carrera.profesional == 5,]$carrera.profesional <- "Contabilidad"
+ding[ding$carrera.profesional == 6,]$carrera.profesional <- "Derecho"
+ding[ding$carrera.profesional == 7,]$carrera.profesional <- "Economía"
+ding[ding$carrera.profesional == 8,]$carrera.profesional <- "Educación Física"
+ding[ding$carrera.profesional == 9,]$carrera.profesional <- "Educación Artística"
+ding[ding$carrera.profesional == 10,]$carrera.profesional <- "Educación Lingüística e Inglés"
+ding[ding$carrera.profesional == 11,]$carrera.profesional <- "Educación Inicial y Puericultura"
+ding[ding$carrera.profesional == 12,]$carrera.profesional <- "Educación Primaria"
+ding[ding$carrera.profesional == 13,]$carrera.profesional <- "Educación Secundaria"
+ding[ding$carrera.profesional == 14,]$carrera.profesional <- "Enfermería"
+ding[ding$carrera.profesional == 15,]$carrera.profesional <- "Farmacia y Bioquimíca"
+ding[ding$carrera.profesional == 16,]$carrera.profesional <- "Gastronomía"
+ding[ding$carrera.profesional == 17,]$carrera.profesional <- "Ingeniería Agronómica"
+ding[ding$carrera.profesional == 18,]$carrera.profesional <- "Ingeniería Ambiental"
+ding[ding$carrera.profesional == 19,]$carrera.profesional <- "Ingeniería Civil"
+ding[ding$carrera.profesional == 20,]$carrera.profesional <- "Ingeniería de Industrias Alimentaria"
+ding[ding$carrera.profesional == 21,]$carrera.profesional <- "Ingeniería de Minas"
+ding[ding$carrera.profesional == 22,]$carrera.profesional <- "Ingeniería de Seguridad "
+ding[ding$carrera.profesional == 23,]$carrera.profesional <- "Ingeniería de Sistemas"
+ding[ding$carrera.profesional == 24,]$carrera.profesional <- "Ingeniería de Software"
+ding[ding$carrera.profesional == 25,]$carrera.profesional <- "Ingeniería Económica"
+ding[ding$carrera.profesional == 26,]$carrera.profesional <- "Ingeniería Electrónica"
+ding[ding$carrera.profesional == 27,]$carrera.profesional <- "Ingeniería de Energías Renovables"
+ding[ding$carrera.profesional == 28,]$carrera.profesional <- "Ingeniería Industrial"
+ding[ding$carrera.profesional == 29,]$carrera.profesional <- "Ingeniería Mecatrónica"
+ding[ding$carrera.profesional == 30,]$carrera.profesional <- "Medicina Humana"
+ding[ding$carrera.profesional == 31,]$carrera.profesional <- "Nutrición Humana"
+ding[ding$carrera.profesional == 32,]$carrera.profesional <- "Obstetricia"
+ding[ding$carrera.profesional == 33,]$carrera.profesional <- "Odontología"
+ding[ding$carrera.profesional == 34,]$carrera.profesional <- "Psicología"
+ding[ding$carrera.profesional == 35,]$carrera.profesional <- "Sociología"
+ding[ding$carrera.profesional == 36,]$carrera.profesional <- "Tecnología Médica"
+ding[ding$carrera.profesional == 37,]$carrera.profesional <- "Teología"
+ding[ding$carrera.profesional == 38,]$carrera.profesional <- "Trabajo Social"
+
+
+table(ding$ciclo.de.estudios)
+ding[ding$ciclo.de.estudios == 1,]$ciclo.de.estudios <- "I ciclo"
+ding[ding$ciclo.de.estudios == 2,]$ciclo.de.estudios <- "II ciclo"
+ding[ding$ciclo.de.estudios == 3,]$ciclo.de.estudios <- "III ciclo"
+ding[ding$ciclo.de.estudios == 4,]$ciclo.de.estudios <- "IV ciclo"
+ding[ding$ciclo.de.estudios == 5,]$ciclo.de.estudios <- "V ciclo"
+ding[ding$ciclo.de.estudios == 6,]$ciclo.de.estudios <- "VI ciclo"
+ding[ding$ciclo.de.estudios == 7,]$ciclo.de.estudios <- "VII ciclo"
+ding[ding$ciclo.de.estudios == 8,]$ciclo.de.estudios <- "VIII ciclo"
+ding[ding$ciclo.de.estudios == 9,]$ciclo.de.estudios <- "IX ciclo"
+ding[ding$ciclo.de.estudios == 10,]$ciclo.de.estudios <- "X ciclo"
+ding[ding$ciclo.de.estudios == 11,]$ciclo.de.estudios <- "XII ciclo"
+ding[ding$ciclo.de.estudios == 12,]$ciclo.de.estudios <- "XIII ciclo"
+ding[ding$ciclo.de.estudios == 13,]$ciclo.de.estudios <- "XIV ciclo"
+
+table(ding$procedencia)
+ding[ding$procedencia == 1,]$procedencia <- "Costa"
+ding[ding$procedencia == 2,]$procedencia <- "Sierra"
+ding[ding$procedencia == 3,]$procedencia <- "Selva"
+
+-----------------------------------------
+  
+table(ding$acceso.a.internet)
+ding[ding$acceso.a.internet == 1,]$acceso.a.internet <- "Datos móviles"
+ding[ding$acceso.a.internet == 2,]$acceso.a.internet <- "Wi-fi domiciliario"
+ding[ding$acceso.a.internet == 3,]$acceso.a.internet <- "Ambos"
+ding[ding$acceso.a.internet == 4,]$acceso.a.internet <- "Otros"
+
+table(ding$tiempo)
+ding[ding$tiempo == 1,]$tiempo <- "Menos de 2 horas"
+ding[ding$tiempo == 2,]$tiempo <- "2-4 horas"
+ding[ding$tiempo == 3,]$tiempo <- "5-6 horas"
+ding[ding$tiempo == 4,]$tiempo <- "Más de 6 horas"
+
+table(ding$plataforma)
+ding[ding$plataforma == 1,]$plataforma <- "Facebook"
+ding[ding$plataforma == 2,]$plataforma <- "Instagram"
+ding[ding$plataforma == 3,]$plataforma <- "Tik-Tok"
+ding[ding$plataforma == 4,]$plataforma <- "WhatsApp"
+ding[ding$plataforma == 5,]$plataforma <- "Otros"
+
+
+tablas <- compareGroups(data = ding, max.xlev = 40)
+tablas1 <- createTable(tablas)
+tablas1
+
+summary.createTable(tablas1)
+summary.compareGroups(tablas)
+
+export2xls(tablas1,"tablas001.xlsx")
+
+###############
+# carreras (frecuencias)
+tabla <- table(datos$carrera)
+carreras_df <- as.data.frame(tabla)
+names(carreras_df) <- c("carrera", "freq")
+
+carreras_df <- carreras_df %>%
+  mutate(carrera_grupo = ifelse(freq >= 10, as.character(carrera), "Otras carreras"))
+
+tabla_final <- carreras_df %>%
+  mutate(carrera_grupo = ifelse(freq >= 10, as.character(carrera), "Otras carreras")) %>%
+  group_by(carrera_grupo) %>%
+  summarise(freq = sum(freq), .groups = "drop") %>%
+  mutate(porc = 100 * freq / sum(freq)) %>%
+  arrange(desc(freq))
+print(tabla_final)
+
+#----------------------------------------------------------------------------------
+
+# Analisis descriptivos de los items ----------------
+items <- c("dss1", "dss2", "dss3", "dss4", "dss5", "dss6", "dss7", "dss8", 
+           "dss9", "dss10", "dss11", "dss12", "dss13", "dss14", "dss15", "dss16",
+           "dss17", "dss18", "dss19", "dss20", "dss21", "dss22", "dss23", "dss24")
+
+df_items <- datos[, items]
+
+# Resumen descriptivo simple: media, sd, asimetría y curtosis
+desc_stats <- describe(df_items)
+
+# Tasa de respuestas
+resp_tasa <- lapply(df_items, function(x) prop.table(table(x, useNA = "ifany")))
+
+# Tabla con tasas convertidas a porcentaje
+tabla_descriptiva <- desc_stats %>%
+  mutate(tasa_1 = round(sapply(resp_tasa, function(t) ifelse(!is.null(t["1"]), t["1"], 0)) * 100, 1),
+         tasa_2 = round(sapply(resp_tasa, function(t) ifelse(!is.null(t["2"]), t["2"], 0)) * 100, 1),
+         tasa_3 = round(sapply(resp_tasa, function(t) ifelse(!is.null(t["3"]), t["3"], 0)) * 100, 1),
+         tasa_4 = round(sapply(resp_tasa, function(t) ifelse(!is.null(t["4"]), t["4"], 0)) * 100, 1),
+         tasa_5 = round(sapply(resp_tasa, function(t) ifelse(!is.null(t["5"]), t["5"], 0)) * 100, 1))
+
+# Mostrar tabla
+print(tabla_descriptiva)
+
+
+# Análisis Factorial Confirmatorio (AFC) -----------------------------------
+modelo_cfa <- '
+AvailabilityStress =~ dss1 + dss8 + dss16 + dss18
+ApprovalAnxiety     =~ dss3 + dss9 + dss17 + dss20 + dss22 + dss24
+FoMO               =~ dss5 + dss10 + dss13 + dss21
+ConnectionOverload =~ dss2 + dss6 + dss11 + dss14 + dss19 + dss23
+OnlineVigilance    =~ dss4 + dss7 + dss12 + dss15
+'
+
+
+fit_cfa <- cfa(modelo_cfa,
+               data     = datos,
+               estimator = "MLR",
+               std.lv    = TRUE)  
+
+
+summary(fit_cfa,
+        fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare      = TRUE)
+
+
+fitMeasures(fit_cfa, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr","aic","bic"))
+
+semPaths(fit_cfa,
+         whatLabels = "std",
+         style = "lisrel",
+         layout = "circle",    
+         color = list(lat = "lightblue", mani = "white"),
+         residuals = FALSE,
+         intercepts = FALSE,
+         nCharNodes = 0,
+         sizeMan = 10,          
+         sizeLat = 15,
+         margins = 20,          
+         edge.label.cex = 1.2
+) 
+
+
+modelo_uni <- '
+UNI =~ dss1 + dss8 + dss16 + dss18 + dss3 + dss9 + dss17 + dss20 + dss22 + dss24 + dss5 + dss10 + dss13 + dss21 + dss2 + dss6 + dss11 + dss14 + dss19 + dss23 + dss4 + dss7 + dss12 + dss15
+'
+
+fit_uni <- cfa(modelo_uni,
+               data     = datos,
+               estimator = "MLR",
+               std.lv    = TRUE)  
+
+summary(fit_uni,
+        fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare      = TRUE)
+
+
+fitMeasures(fit_uni, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr","aic","bic"))
+
+
+semPaths(
+  fit_uni,
+  what            = "std",       
+  whatLabels      = "std",       
+  layout          = "circle",      
+  rotation        = 1,           
+  style           = "lisrel",    
+  residuals       = FALSE,       
+  intercepts      = FALSE,
+  structural      = FALSE,       
+  nCharNodes      = 0,           
+  edge.label.cex  = 0.8,         
+  sizeLat         = 8,           
+  sizeMan         = 6,           
+  latRadius       = 1.3,
+  mar             = c(6, 6, 6, 8), 
+  asize           = 2.5,         
+  esize           = 1.0,         
+  edge.color      = "black",
+  color           = list(lat = "white", man = "white"), # blanco y negro
+  border.width    = 1.2,
+  border.color    = "black"
+)
+
+
+modelo_2orden <- '
+# -------------------------
+# Primer orden
+# -------------------------
+AvailabilityStress =~ dss1 + dss8 + dss16 + dss18
+ApprovalAnxiety     =~ dss3 + dss9 + dss17 + dss20 + dss22 + dss24
+FoMO               =~ dss5 + dss10 + dss13 + dss21
+ConnectionOverload =~ dss2 + dss6 + dss11 + dss14 + dss19 + dss23
+OnlineVigilance    =~ dss4 + dss7 + dss12 + dss15
+
+# -------------------------
+# Segundo orden (factor general)
+# -------------------------
+DigitalStress =~ AvailabilityStress + ApprovalAnxiety + FoMO + ConnectionOverload + OnlineVigilance
+'
+
+
+fit_2orden <- cfa(modelo_2orden,
+                  data      = datos,
+                  estimator = "MLR",
+                  std.lv    = TRUE)
+semPaths(fit_2orden, 
+         what = "std",      
+         layout = "tree2",  
+         rotation = 2,      
+         sizeMan = 2, sizeLat = 4,  
+         edge.label.cex = 0.8,      
+         title = FALSE)
+
+summary(fit_2orden,
+        fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare      = TRUE)
+
+fitMeasures(fit_2orden, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr","aic","bic"))
+
+
+modelo_bifactor <- '
+# -------------------------
+# Factor general
+# -------------------------
+G =~ dss1 + dss2 + dss3 + dss4 + dss5 + dss6 + dss7 + dss8 + dss9 + dss10 +
+     dss11 + dss12 + dss13 + dss14 + dss15 + dss16 + dss17 + dss18 + dss19 +
+     dss20 + dss21 + dss22 + dss23 + dss24
+
+# -------------------------
+# Factores específicos (mismas agrupaciones teóricas)
+# -------------------------
+AvailabilityStress =~ dss1 + dss8 + dss16 + dss18
+ApprovalAnxiety     =~ dss3 + dss9 + dss17 + dss20 + dss22 + dss24
+FoMO               =~ dss5 + dss10 + dss13 + dss21
+ConnectionOverload =~ dss2 + dss6 + dss11 + dss14 + dss19 + dss23
+OnlineVigilance    =~ dss4 + dss7 + dss12 + dss15
+
+# -------------------------
+# Restricciones bifactor clásicas:
+# ortogonalidad entre G y específicos + específicos entre sí
+# -------------------------
+G ~~ 0*AvailabilityStress + 0*ApprovalAnxiety + 0*FoMO + 0*ConnectionOverload + 0*OnlineVigilance
+AvailabilityStress ~~ 0*ApprovalAnxiety + 0*FoMO + 0*ConnectionOverload + 0*OnlineVigilance
+ApprovalAnxiety     ~~ 0*FoMO + 0*ConnectionOverload + 0*OnlineVigilance
+FoMO               ~~ 0*ConnectionOverload + 0*OnlineVigilance
+ConnectionOverload ~~ 0*OnlineVigilance
+'
+
+fit_bifactor <- cfa(modelo_bifactor,
+                    data      = datos,
+                    estimator = "mlr",
+                    std.lv    = TRUE)
+
+semPaths(fit_bifactor, 
+         what = "std",
+         layout = "tree2",           
+         rotation = 2,
+         sizeMan = 1.5,              
+         sizeMan2 = 1,               
+         sizeLat = 6,                
+         residuals = FALSE,          
+         intercepts = FALSE,
+         edge.label.cex = 0.6,       
+         label.cex = 1.1,            
+         edge.color = "black",
+         mar = c(0.5, 3, 2, 3),      
+         title = FALSE)
+
+# Índices de ajuste
+fitMeasures(fit_bifactor, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr","aic","bic"))
+
+# Resumen
+summary(fit_bifactor,
+        fit.measures = TRUE,
+        standardized = TRUE, 
+        rsquare      = TRUE)
+
+######################################
+
+# Invarianza de medida entre géneros ----------------------------------------
+
+datos$sexo <- factor(datos$sexo,
+                     levels = c(1, 2),
+                     labels = c("femenino", "masculino"))
+table(datos$sexo)
+str(datos$sexo)
+
+it_ord <- names(datos)[grepl("^dss", names(datos))]
+
+# Configural 
+conf_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord)
+
+# Métrico 
+metric_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = "loadings")
+
+# Escalar 
+scalar_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "intercepts"))
+
+# Estricto 
+strict_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "intercepts", "residuals"))
+
+# Resumen de cada modelo
+summary(conf_fit, fit.measures=TRUE)
+summary(metric_fit, fit.measures=TRUE)
+summary(scalar_fit, fit.measures=TRUE)
+summary(strict_fit, fit.measures=TRUE)
+
+# tabla resumen
+nombres_modelos <- c("Configural", "Métrico", "Escalar", "Estricto")
+modelos <- list(conf_fit, metric_fit, scalar_fit, strict_fit)
+
+# Extraer todos los índices GLOBALMENTE
+get_indices <- function(fit) {
+  c(
+    Chi2 = as.numeric(fitMeasures(fit, "chisq")),
+    df   = as.numeric(fitMeasures(fit, "df")),
+    pval = as.numeric(fitMeasures(fit, "pvalue")),
+    SRMR = as.numeric(fitMeasures(fit, "srmr")),
+    TLI  = as.numeric(fitMeasures(fit, "tli")),
+    CFI  = as.numeric(fitMeasures(fit, "cfi")),
+    RMSEA= as.numeric(fitMeasures(fit, "rmsea"))
+  )
+}
+
+tab <- t(sapply(modelos, get_indices))
+tab <- as.data.frame(tab)
+tab$Modelo <- nombres_modelos
+tab <- tab[, c("Modelo","Chi2","df","pval","SRMR","TLI","CFI","RMSEA")]
+
+# Calcular diferencias entre modelos consecutivos:
+tab$Delta_Chi2   <- c(NA, diff(tab$Chi2))
+tab$Delta_df     <- c(NA, diff(tab$df))
+tab$Delta_CFI    <- c(NA, diff(tab$CFI))
+tab$Delta_RMSEA  <- c(NA, diff(tab$RMSEA))
+
+# p-valor (solo si Delta_df > 0)
+tab$p_chi2 <- sapply(seq_len(nrow(tab)), function(i) {
+  if (i == 1 || is.na(tab$Delta_df[i]) || tab$Delta_df[i] <= 0) {
+    NA
+  } else {
+    pchisq(tab$Delta_Chi2[i], tab$Delta_df[i], lower.tail = FALSE)
+  }
+})
+
+# Redondea para visualización
+tab[c("Chi2","SRMR","TLI","CFI","RMSEA","Delta_Chi2","Delta_CFI","Delta_RMSEA","pval","p_chi2")] <-
+  round(tab[c("Chi2","SRMR","TLI","CFI","RMSEA","Delta_Chi2","Delta_CFI","Delta_RMSEA","pval","p_chi2")], 3)
+
+# Renombra columnas para informe
+colnames(tab) <- c("Modelo","χ2","gl","pvalor","SRMR","TLI","CFI","RMSEA",
+                   "Δχ2","Δgl","ΔCFI","ΔRMSEA","p(dif)")
+
+# Orden para presentación
+tabla_final <- tab[,c("Modelo","χ2","gl","pvalor","SRMR","TLI","CFI","RMSEA",
+                      "Δχ2","Δgl","p(dif)","ΔCFI","ΔRMSEA")]
+
+print(tabla_final, row.names = FALSE)
+
+
+# Fiabilidad: Alfa y Omega --------------------------------------------------
+
+#Modelos afc
+fits <- list("Unifactorial" = fit_uni,
+             "5 Factores" = fit_cfa,
+             "Bifactor" = fit_bifactor,
+             "2º Orden" = fit_2orden)
+
+# fiabilidad de cada modelo
+reliability(fit_cfa)     # 5 factores
+reliability(fit_bifactor) # Bifactor (da ωh específica)
+reliability(fit_2orden)  # 2º orden (usa reliabilityL2(fit_2orden, "DigitalStress"))
+reliability(fit_uni)     # Unifactorial
+
+
+general_alpha <- semTools::compRelSEM(fit_uni, tau.eq=T, obs.var=T)
+general_omega <- semTools::compRelSEM(fit_uni, tau.eq=F, obs.var=T)
+general_alpha
+general_omega
+####
+
+
+# --- Validez con DSS, EPGE, PHQ, GAD ------------------------------------------------
+
+#Covarianzas
+
+modelo_sem1 <- '
+AvailabilityStress =~ dss1 + dss8 + dss16 + dss18
+ApprovalAnxiety     =~ dss3 + dss9 + dss17 + dss20 + dss22 + dss24
+FoMO               =~ dss5 + dss10 + dss13 + dss21
+ConnectionOverload =~ dss2 + dss6 + dss11 + dss14 + dss19 + dss23
+OnlineVigilance    =~ dss4 + dss7 + dss12 + dss15
+Eustres =~ epge4 + epge5 + epge6 + epge7 + epge9 + epge10 + epge12
+Distres =~ epge1 + epge2 + epge3 + epge8 + epge11 + epge13
+PHQ =~ phq1 + phq2 + phq3 + phq4 + phq5 + phq6 + phq7 + phq8 + phq9
+GAD =~ gad1 + gad2 + gad3 + gad4 + gad5 + gad6 + gad7
+
+AvailabilityStress ~~ Eustres + Distres + PHQ + GAD
+ApprovalAnxiety    ~~ Eustres + Distres + PHQ + GAD
+FoMO               ~~ Eustres + Distres + PHQ + GAD
+ConnectionOverload ~~ Eustres + Distres + PHQ + GAD
+OnlineVigilance    ~~ Eustres + Distres + PHQ + GAD
+'
+fit_sem <- cfa(modelo_sem1,
+               data     = datos,
+               estimator = "WLSMV",
+               ordered   = T,
+               std.lv    = TRUE)  
+
+
+summary(fit_sem,
+        fit.measures = TRUE,
+        standardized = TRUE,
+        rsquare      = TRUE)
+
+
+fitMeasures(fit_sem, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr"))
+
