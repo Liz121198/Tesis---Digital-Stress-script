@@ -450,16 +450,16 @@ str(datos$sexo)
 it_ord <- names(datos)[grepl("^dss", names(datos))]
 
 # Configural 
-conf_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord)
+conf_fit <- cfa(modelo_cfa, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord)
 
 # Métrico 
-metric_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = "loadings")
+metric_fit <- cfa(modelo_cfa, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = "loadings")
 
 # Escalar 
-scalar_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "intercepts"))
+scalar_fit <- cfa(modelo_cfa, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "thresholds"))
 
 # Estricto 
-strict_fit <- cfa(modelo_dss, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "intercepts", "residuals"))
+strict_fit <- cfa(modelo_cfa, data = datos, group = "sexo", estimator = "WLSMV", ordered = it_ord, group.equal = c("loadings", "thresholds", "residuals"))
 
 # Resumen de cada modelo
 summary(conf_fit, fit.measures=TRUE)
