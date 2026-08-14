@@ -13,7 +13,7 @@ library(ggplot2)
 library(nortest)
 
 # Cargar data 
-datos <- read_excel("data3.xlsx")
+datos <- read_excel("data_new.xlsx")
 
 dim(datos)
 str(datos)
@@ -39,8 +39,8 @@ datos$epge4 <- as.factor(datos$epge4)
 str(datos$epge4)
 table(datos$epge4)
 datos$epge4 <- factor(datos$epge4,
-                       levels=c("1","2","3","4","5"),
-                       labels=c("5","4","3","2","1"))
+                      levels=c("1","2","3","4","5"),
+                      labels=c("5","4","3","2","1"))
 datos$epge4 <- as.numeric(as.character(datos$epge4))
 
 datos$epge5 <- as.factor(datos$epge5)
@@ -80,16 +80,16 @@ datos$epge10 <- as.factor(datos$epge10)
 str(datos$epge10)
 table(datos$epge10)
 datos$epge10 <- factor(datos$epge10,
-                      levels=c("1","2","3","4","5"),
-                      labels=c("5","4","3","2","1"))
+                       levels=c("1","2","3","4","5"),
+                       labels=c("5","4","3","2","1"))
 datos$epge10 <- as.numeric(as.character(datos$epge10))
 
 datos$epge12 <- as.factor(datos$epge12)
 str(datos$epge12)
 table(datos$epge12)
 datos$epge12 <- factor(datos$epge12,
-                      levels=c("1","2","3","4","5"),
-                      labels=c("5","4","3","2","1"))
+                       levels=c("1","2","3","4","5"),
+                       labels=c("5","4","3","2","1"))
 datos$epge12 <- as.numeric(as.character(datos$epge12))
 #############
 
@@ -188,7 +188,7 @@ ding[ding$procedencia == 3,]$procedencia <- "Selva"
 
 -----------------------------------------
   
-table(ding$acceso.a.internet)
+  table(ding$acceso.a.internet)
 ding[ding$acceso.a.internet == 1,]$acceso.a.internet <- "Datos móviles"
 ding[ding$acceso.a.internet == 2,]$acceso.a.internet <- "Wi-fi domiciliario"
 ding[ding$acceso.a.internet == 3,]$acceso.a.internet <- "Ambos"
@@ -437,6 +437,7 @@ summary(fit_bifactor,
         standardized = TRUE, 
         rsquare      = TRUE)
 
+
 ######################################
 
 # Invarianza de medida entre géneros ----------------------------------------
@@ -540,6 +541,60 @@ general_alpha
 general_omega
 ####
 
+# AVE (Average Variance Extracted) por factor - Modelo de 5 factores
+
+ave_5f <- semTools::AVE(fit_cfa)
+print(round(ave_5f, 3))
+
+
+# Criterio de Fornell-Larcker (validez discriminante) 
+cor_lat <- lavInspect(fit_cfa, "cor.lv")     # matriz de correlaciones latentes
+sqrt_ave <- sqrt(ave_5f)
+
+fl_table <- cor_lat
+diag(fl_table) <- sqrt_ave[rownames(cor_lat)]
+fl_table <- round(fl_table, 3)
+
+cat("\n--- Tabla Fornell-Larcker (5 factores) ---\n")
+print(fl_table)
+
+
+# ECV (Explained Common Variance) - Modelo Bifactor
+std_bf <- standardizedSolution(fit_bifactor)
+factores_especificos <- c("AvailabilityStress", "ApprovalAnxiety", "FoMO",
+                          "ConnectionOverload", "OnlineVigilance")
+
+load_G <- std_bf[std_bf$lhs == "G" & std_bf$op == "=~", ]
+load_S <- std_bf[std_bf$lhs %in% factores_especificos & std_bf$op == "=~", ]
+
+sum_G2 <- sum(load_G$est.std^2)
+sum_S2 <- sum(load_S$est.std^2)
+
+ECV_total <- sum_G2 / (sum_G2 + sum_S2)
+cat(sprintf("\nECV total (dominancia del factor general G): %.3f\n", ECV_total))
+
+# ECV por factor específico (cuánta varianza común "le pertenece" a cada
+# factor específico frente al total de varianza común explicada)
+ecv_por_factor <- sapply(factores_especificos, function(f) {
+  sum_f2 <- sum(load_S$est.std[load_S$lhs == f]^2)
+  sum_f2 / (sum_G2 + sum_S2)
+})
+cat("\nECV por factor específico:\n")
+print(round(ecv_por_factor, 3))
+
+
+# Omega jerárquico (omega_h) y omega jerárquico por subescala (omega_hs)
+rel_bifactor <- semTools::reliability(fit_bifactor)
+cat("\n--- Fiabilidad completa del modelo bifactor ---\n")
+print(round(rel_bifactor, 3))
+
+cat("\nomega_h (factor general):\n")
+print(round(rel_bifactor["omega2", "G"], 3))
+
+cat("\nomega_hs (factores específicos, controlando G):\n")
+print(round(rel_bifactor["omega2", c("AvailabilityStress","ApprovalAnxiety",
+                                     "FoMO","ConnectionOverload","OnlineVigilance")], 3))
+
 
 # --- Validez con DSS, EPGE, PHQ, GAD ------------------------------------------------
 
@@ -576,4 +631,3 @@ summary(fit_sem,
 
 
 fitMeasures(fit_sem, c("chisq","df","cfi","tli","rmsea","rmsea.ci.lower","rmsea.ci.upper","srmr"))
-
